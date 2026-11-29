@@ -20,6 +20,8 @@ function BarberSchedulePage() {
     const [startTime, setStartTime] = useState("")
     const [endTime, setEndTime] = useState("")
     const [weekday, setWeekday] = useState(1)
+    const [weeklyScheduleError, setWeeklyScheduleError] = useState({})
+    const [weeklyScheduleLoading, setWeeklyScheduleLoading] = useState(false)
 
     async function fetchWeeklySchedule() {
 
@@ -42,6 +44,37 @@ function BarberSchedulePage() {
     useEffect(() => {
         fetchWeeklySchedule()
     }, [])
+
+    async function handleWeeklyScheduleSubmit(e) {
+        e.preventDefault()
+
+        setWeeklyScheduleError({})
+        setWeeklyScheduleLoading(true)
+        
+        try{
+            const data ={
+                weekday,
+                start_time: startTime,
+                end_time: endTime
+            }
+
+            await api.post("barber/weekly-schedules/", data)
+            await fetchWeeklySchedule()
+
+            setWeekday(1)
+            setStartTime("")
+            setEndTime("")
+
+        } catch(error) {
+            if(error.response){
+                setWeeklyScheduleError(error.response.data)
+            } else {
+                setWeeklyScheduleError({ general: MESSAGES.networkError })
+            }
+        } finally {
+            setWeeklyScheduleLoading(false)
+        }
+    }
 
     return (
         <div>
@@ -66,10 +99,10 @@ function BarberSchedulePage() {
             </div>
 
             <div>
-                <form>
+                <form onSubmit={handleWeeklyScheduleSubmit}>
                     <div>
                         <label htmlFor="weekday">Weekday</label>
-                        <select id="weekday" value={weekday} onChange={(e) => setWeekday(e.target.value)}>
+                        <select id="weekday" value={weekday} onChange={(e) => setWeekday(Number(e.target.value))}>
                             <option value={1}>Monday</option>
                             <option value={2}>Tuesday</option>
                             <option value={3}>Wednesday</option>
@@ -78,21 +111,32 @@ function BarberSchedulePage() {
                             <option value={6}>Saturday</option>
                             <option value={7}>Sunday</option>
                         </select>
+                        < FormError error={weeklyScheduleError.weekday} />
                     </div>
 
                     <div>
                         <label htmlFor="startTime">Start Time</label>
                         <input id="startTime" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+                        <FormError error={weeklyScheduleError.start_time} />
                     </div>
 
                     <div>
                         <label htmlFor="endTime">End Time</label>
                         <input id="endTime" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+                        <FormError error={weeklyScheduleError.end_time} />
                     </div>
 
-                    <button>Add</button>
+                    <button type="submit" disabled={weeklyScheduleLoading}>
+                        {weeklyScheduleLoading ? "Adding..." : "Add"}
+                    </button>
 
                 </form>
+
+                <FormError error={weeklyScheduleError.non_field_errors} />
+                <FormError error={weeklyScheduleError.detail} />
+                <FormError error={weeklyScheduleError.general} />
+                <FormError error={weeklyScheduleError.__all__} />
+
             </div>
 
         </div>
