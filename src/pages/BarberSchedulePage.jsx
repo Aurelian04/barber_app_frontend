@@ -22,6 +22,12 @@ function BarberSchedulePage() {
     const [weekday, setWeekday] = useState(1)
     const [weeklyScheduleError, setWeeklyScheduleError] = useState({})
     const [weeklyScheduleLoading, setWeeklyScheduleLoading] = useState(false)
+    const [lunchStartTime, setLunchStartTime] = useState("")
+    const [lunchEndTime, setLunchEndTime] = useState("")
+    const [weeklyScheduleId, setWeeklyScheduleId] = useState("")
+    const [lunchError, setLunchError] = useState({})
+    const [lunchLoading, setLunchLoading] = useState(false)
+    const [lunchBreak, setLunchBreak] = useState([])
 
     async function fetchWeeklySchedule() {
 
@@ -73,6 +79,35 @@ function BarberSchedulePage() {
             }
         } finally {
             setWeeklyScheduleLoading(false)
+        }
+    }
+
+    async function handleSubmitLunchBreak(e) {
+        e.preventDefault()
+
+        setLunchError({})
+        setLunchLoading(true)
+
+        try{
+            const data = {
+                weekly_schedule: weeklyScheduleId,
+                start_time: lunchStartTime,
+                end_time: lunchEndTime,
+            }
+
+            await api.post("barber/lunch-breaks/", data)
+            
+            setWeeklyScheduleId("")
+            setLunchStartTime("")
+            setLunchEndTime("")
+        } catch(error) {
+            if (error.response){
+                setLunchError(error.response.data)
+            } else {
+                setLunchError({ general: MESSAGES.networkError})
+            }
+        } finally {
+            setLunchLoading(false)
         }
     }
 
@@ -137,6 +172,50 @@ function BarberSchedulePage() {
                 <FormError error={weeklyScheduleError.general} />
                 <FormError error={weeklyScheduleError.__all__} />
 
+            </div>
+
+            <div>
+                <h3>Set your lunch break</h3>
+                <form onSubmit={handleSubmitLunchBreak}>
+                    <div>
+                        <label htmlFor="lunchBreak">Set your lunch break: </label>
+                        <select id="lunchBreak" value={weeklyScheduleId} onChange={(e) => setWeeklyScheduleId(e.target.value)}>
+                            <option value={""}>Choose a schedule</option>
+                            {weeklySchedule.map((schedule) => {
+                                return(
+                                    <option value={schedule.id} key={schedule.id}>Schedule
+                                    {" "}
+                                    {days[schedule.weekday]}
+                                    {" "}
+                                    {schedule.start_time.slice(0,5)} - {schedule.end_time.slice(0,5)}
+                                    </option>
+                                )
+                            })}
+                        </select>
+                        <FormError error={lunchError.weekly_schedule} />
+                    </div>
+
+                    <div>
+                        <label htmlFor="lunchStartTime">Lunch break start time</label>
+                        <input id="lunchStartTime" type="time" value={lunchStartTime} onChange={(e) => setLunchStartTime(e.target.value)} />
+                        <FormError error={lunchError.start_time} />
+                    </div>
+
+                    <div>
+                        <label htmlFor="lunchEndTime">Lunch Break end time</label>
+                        <input id="lunchEndTime" type="time" value={lunchEndTime} onChange={(e) => setLunchEndTime(e.target.value)} />
+                        <FormError error={lunchError.end_time} />
+                    </div>
+
+                    <button type="submit" disabled={lunchLoading}>
+                        {lunchLoading ? "Sending lunch break...": "Send lunch break"}
+                    </button>
+
+                    <FormError error={lunchError.non_field_errors}/>
+                    <FormError error={lunchError.detail}/>
+                    <FormError error={lunchError.general}/>
+                    <FormError error={lunchError.__all__}/>
+                </form>
             </div>
 
         </div>
